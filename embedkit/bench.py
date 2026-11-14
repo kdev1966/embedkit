@@ -45,6 +45,11 @@ def _dummy_inputs(m: Manifest, specs: list) -> tuple[np.ndarray | dict, list[int
     if not specs:  # OpenCV DNN: one float NCHW input
         x = _dummy_tensor([1, 3, size, size], "tensor(float)", size)
         return x, list(x.shape)
+    if str(m.io.get("input", {}).get("layout", "")).startswith("hwc"):
+        specs = [
+            (name, [size, size, 3] if k == 0 else shape, typ)
+            for k, (name, shape, typ) in enumerate(specs)
+        ]
     feed = {name: _dummy_tensor(shape, typ, size) for name, shape, typ in specs}
     first = feed[specs[0][0]]
     return (feed if len(feed) > 1 else first), list(first.shape)

@@ -15,6 +15,7 @@ Socle d'IA embarquée réutilisable, indépendant des applications qui l'utilise
 | `bench` | temps et pic de RAM par modèle, chacun dans son processus | ✅ |
 | `tasks.TextRecognizer` | lecture d'une ligne de texte (modèles CTC type PaddleOCR) ; niveau 0 : pas de texte | ✅ |
 | `tasks.Inpainter` | reconstitution d'une zone masquée (pipeline ONNX type MI-GAN) ; niveau 0 : `cv2.inpaint` (Telea) | ✅ |
+| `tasks.Segmenter` | détourage par clics ou cadre (paire ONNX type SAM : encodeur une fois par image, décodeur par invite) ; niveau 0 : GrabCut | ✅ |
 
 ## Commandes
 
@@ -65,3 +66,4 @@ with DepthEstimator.load() as est:   # niveau choisi selon la machine, modèle t
 | `depth-anything-v2-small` (FP32, 94,5 Mo) | profondeur | Apache 2.0 | 0,57 s de chargement, 536 ms par image 518², 390 Mo de RAM ; ne se charge pas sous OpenCV DNN |
 | `paddleocr-arabic-v5-rec` (7,7 Mo + dictionnaire) | OCR, une ligne | Apache 2.0 | 0,19 s de chargement, 20 ms par ligne, 68 Mo de RAM |
 | `migan-512` (26,8 Mo) | reconstitution | MIT | 0,35 s de chargement, 0,6 à 1,1 s par case, 850 Mo de RAM |
+| `mobilesam` (28,2 + 15,7 Mo) | détourage | Apache-2.0 | 0,39 s de chargement, encodeur 0,61 s par case, 560 Mo de RAM |

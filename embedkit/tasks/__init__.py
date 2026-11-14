@@ -9,8 +9,15 @@ from ..registry import Manifest, Registry
 from .depth import DepthEstimator
 from .inpaint import Inpainter
 from .ocr import TextRecognizer
+from .segment import Segmenter
 
-__all__ = ["DepthEstimator", "Inpainter", "TextRecognizer", "resolve_model"]
+__all__ = [
+    "DepthEstimator",
+    "Inpainter",
+    "Segmenter",
+    "TextRecognizer",
+    "resolve_model",
+]
 
 
 def resolve_model(

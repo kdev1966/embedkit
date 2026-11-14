@@ -324,3 +324,66 @@ def test_real_migan_fills_the_hole(monkeypatch):
         out = inp(img, mask)
     assert out[60, 70, 1] < 150  # no more bright green
     assert np.array_equal(out[mask == 0], img[mask == 0])
+
+
+# --- segmentation -----------------------------------------------------------------------
+
+
+def _picture_with_disc() -> np.ndarray:
+    img = np.full((160, 200, 3), (200, 180, 160), np.uint8)
+    img[::8] = (190, 170, 150)  # faint texture in the background
+    import cv2
+
+    cv2.circle(img, (100, 80), 40, (30, 40, 220), -1)
+    return img
+
+
+def test_segmenter_tier0_cuts_the_clicked_object():
+    from embedkit.tasks import Segmenter
+
+    seg = Segmenter.load(tier=0, registry=Registry(include_builtin=False))
+    img = _picture_with_disc()
+    emb = seg.embed(img)
+    masks, scores = seg.segment(emb, points=[(100, 80, 1)], box=(50, 30, 150, 130))
+    assert seg.tier == 0 and masks.shape == (1, 160, 200) and scores.shape == (1,)
+    assert masks[0, 80, 100] == 1 and masks[0, 5, 5] == 0
+    assert masks[0].sum() < 2 * 3.1416 * 40 * 40  # roughly the disc, not the box
+    masks, _ = seg.segment(emb, points=[(100, 80, 1)])  # a click alone works too
+    assert masks[0, 80, 100] == 1
+
+
+def test_segmenter_rejects_empty_prompts():
+    from embedkit.tasks import Segmenter
+
+    seg = Segmenter.load(tier=0, registry=Registry(include_builtin=False))
+    with pytest.raises(ValueError):
+        seg.segment(seg.embed(_picture_with_disc()))
+    with pytest.raises(ValueError):
+        seg.embed(np.zeros((10, 10), np.uint8))
+
+
+def _real_mobilesam_installed() -> bool:
+    try:
+        m = Registry().get("mobilesam")
+    except EmbedkitError:
+        return False
+    folder = REAL_CACHE / m.id / m.source.revision[:12]
+    return (folder / m.filename).is_file() and all(
+        (folder / Path(e.file).name).is_file() for e in m.extras
+    )
+
+
+@pytest.mark.skipif(
+    not _real_mobilesam_installed(),
+    reason="MobileSAM non installé (embedkit models pull mobilesam)",
+)
+def test_real_mobilesam_cuts_the_clicked_object(monkeypatch):
+    from embedkit.tasks import Segmenter
+
+    monkeypatch.setenv(store.ENV_CACHE, str(REAL_CACHE))
+    with Segmenter.load(model="mobilesam") as seg:
+        img = _picture_with_disc()
+        masks, scores = seg.segment(seg.embed(img), points=[(100, 80, 1)])
+    assert masks.shape[1:] == (160, 200) and len(scores) == len(masks)
+    best = masks[int(scores.argmax())]
+    assert best[80, 100] == 1 and best[5, 5] == 0
