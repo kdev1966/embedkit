@@ -7,14 +7,18 @@ import sys
 from .. import EmbedkitError, hardware, licenses, store
 from ..registry import Manifest, Registry
 from .depth import DepthEstimator
+from .diacritize import Diacritizer
 from .inpaint import Inpainter
 from .ocr import TextRecognizer
 from .segment import Segmenter
+from .tts import SpeechSynthesizer
 
 __all__ = [
     "DepthEstimator",
+    "Diacritizer",
     "Inpainter",
     "Segmenter",
+    "SpeechSynthesizer",
     "TextRecognizer",
     "resolve_model",
 ]

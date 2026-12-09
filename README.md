@@ -16,6 +16,8 @@ Socle d'IA embarquée réutilisable, indépendant des applications qui l'utilise
 | `tasks.TextRecognizer` | lecture d'une ligne de texte (modèles CTC type PaddleOCR) ; niveau 0 : pas de texte | ✅ |
 | `tasks.Inpainter` | reconstitution d'une zone masquée (pipeline ONNX type MI-GAN) ; niveau 0 : `cv2.inpaint` (Telea) | ✅ |
 | `tasks.Segmenter` | détourage par clics ou cadre (paire ONNX type SAM : encodeur une fois par image, décodeur par invite) ; niveau 0 : GrabCut | ✅ |
+| `tasks.Diacritizer` | voyelles de l'arabe (tashkeel, CATT) ; les voyelles saisies l'emportent ; niveau 0 : texte inchangé | ✅ |
+| `tasks.SpeechSynthesizer` | voix arabe (tiny-voca, 8 voix, 24 kHz) ; niveau 0 : pas de voix | ✅ |
 
 ## Commandes
 
@@ -67,3 +69,5 @@ with DepthEstimator.load() as est:   # niveau choisi selon la machine, modèle t
 | `paddleocr-arabic-v5-rec` (7,7 Mo + dictionnaire) | OCR, une ligne | Apache 2.0 | 0,19 s de chargement, 20 ms par ligne, 68 Mo de RAM |
 | `migan-512` (26,8 Mo) | reconstitution | MIT | 0,35 s de chargement, 0,6 à 1,1 s par case, 850 Mo de RAM |
 | `mobilesam` (28,2 + 15,7 Mo) | détourage | Apache-2.0 | 0,39 s de chargement, encodeur 0,61 s par case, 560 Mo de RAM |
+| `catt-eo-int8` (21,6 Mo) | voyelles de l'arabe | Apache-2.0 | 0,17 s de chargement, 12 ms pour 64 lettres, 91 Mo de RAM |
+| `tiny-voca-arabic-v2.1` (21,4 Mo + `model.json`) | voix | Apache-2.0, **usage commercial inconnu** (données d'entraînement synthétiques d'origine non publiée, ADR 0011) | 0,61 s de chargement, 74 ms pour 64 phonèmes, 106 Mo de RAM ; environ 10 fois plus vite que le temps réel |

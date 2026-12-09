@@ -1,0 +1,24 @@
+id: catt-eo-int8
+task: diacritize
+tier: 1
+runtime: onnx
+source:
+  repo: TigreGotico/catt-diacritizer    # CATT encoder-only (Abjad AI), stitched into one ONNX
+  file: catt_eo.int8.onnx               # dynamic int8; catt_eo.onnx is the 78 MB fp32 version
+  revision: 8ad763613cce96511c099e9943820be7cc80fbc2
+sha256: 59ba20d02a4b507a6b816a9b46b1230ba73d341c6731aa48da5de99388a39fca
+size_mb: 21.6
+license:
+  code: Apache-2.0        # github.com/abjadai/catt; ONNX re-export by TigreGotico
+  weights: Apache-2.0
+  commercial: true
+io:
+  input:
+    length: 64            # bench: letters per call (dynamic)
+    ranges: {src: [3, 40]}
+    encoding: buckwalter  # ids from CATT's letter table; mask = [1, 1, n, n] booleans
+  output:
+    tags: 18              # CATT tashkeel tags, argmax per letter
+notes: >
+  Non-autoregressive: one call per phrase. About 4.3 % diacritic error rate on the broad
+  TigreGotico test set (int8 may differ slightly from fp32).

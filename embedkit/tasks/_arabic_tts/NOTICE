@@ -1,0 +1,5 @@
+arabic_frontend.py and numbers.py come from tiny-voca-arabic v2.1
+  https://huggingface.co/oddadmix/tiny-voca-arabic-v2.1  (code/, commit 8562a4eabc31f6d01f3c65ac96df4ad9f6af254b)
+  Copyright oddadmix, Apache License 2.0 (LICENSE in this folder).
+tiny-voca architecture: Muhammed Nazeem (n4ze3m), https://github.com/n4ze3m/tiny-voca, Apache-2.0.
+The tashkeel tag table in ../diacritize.py follows CATT, Abjad AI, https://github.com/abjadai/catt, Apache-2.0.

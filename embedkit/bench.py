@@ -39,9 +39,36 @@ def _dummy_tensor(shape: list, onnx_type: str, size: int) -> np.ndarray:
     return rng.standard_normal(dims).astype(np.float32)
 
 
+def _sequence_inputs(io_in: dict, specs: list) -> dict[str, np.ndarray]:
+    """Inputs of a sequence model (tokens, masks, scalars): every dynamic dim after the
+    batch is ``io.input.length``; int64 values come from ``ranges``, floats from ``values``."""
+    length = int(io_in["length"])
+    ranges = io_in.get("ranges") or {}
+    values = io_in.get("values") or {}
+    rng = np.random.default_rng(0)
+    feed = {}
+    for name, shape, typ in specs:
+        dims = [
+            d if isinstance(d, int) and d > 0 else (1 if i == 0 else length)
+            for i, d in enumerate(shape)
+        ]
+        if "int64" in typ:
+            low, high = ranges.get(name, [0, 2])
+            feed[name] = rng.integers(low, high, dims, dtype=np.int64)
+        elif "bool" in typ:
+            feed[name] = np.ones(dims, dtype=bool)
+        else:
+            feed[name] = np.full(dims, float(values.get(name, 0.0)), dtype=np.float32)
+    return feed
+
+
 def _dummy_inputs(m: Manifest, specs: list) -> tuple[np.ndarray | dict, list[int]]:
     """Random input(s) for every model input, and the shape of the first one."""
-    size = int(m.io.get("input", {}).get("size", 224) or 224)
+    io_in = m.io.get("input", {})
+    if specs and "length" in io_in:
+        feed = _sequence_inputs(io_in, specs)
+        return feed, list(feed[specs[0][0]].shape)
+    size = int(io_in.get("size", 224) or 224)
     if not specs:  # OpenCV DNN: one float NCHW input
         x = _dummy_tensor([1, 3, size, size], "tensor(float)", size)
         return x, list(x.shape)

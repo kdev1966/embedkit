@@ -11,7 +11,18 @@ import yaml
 
 from . import EmbedkitError
 
-TASKS = {"detect", "ocr", "inpaint", "segment", "depth", "vlm", "asr", "classify"}
+TASKS = {
+    "detect",
+    "ocr",
+    "inpaint",
+    "segment",
+    "depth",
+    "vlm",
+    "asr",
+    "classify",
+    "tts",
+    "diacritize",
+}
 RUNTIMES = {"onnx", "opencv_dnn", "llamacpp", "whispercpp"}
 BUILTIN_DIR = Path(__file__).parent / "models"
 ENV_PATH = "EMBEDKIT_MODELS_PATH"  # extra manifest folders, os.pathsep-separated

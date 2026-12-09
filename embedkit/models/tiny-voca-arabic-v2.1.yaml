@@ -1,0 +1,34 @@
+id: tiny-voca-arabic-v2.1
+task: tts
+tier: 1
+runtime: onnx
+source:
+  repo: oddadmix/tiny-voca-arabic-v2.1   # Modern Standard Arabic, 8 voices, acoustic model + synthesizer
+  file: onnx/model.onnx                 # phonemes + stress + voice -> 24 kHz audio
+  revision: 8562a4eabc31f6d01f3c65ac96df4ad9f6af254b
+sha256: 5e4d26c9188345142080dd84f1382678e8ec066798bdf36607a42ad23ab2d1ca
+size_mb: 21.4
+extras:
+  - name: config
+    file: onnx/model.json               # sample rate, voice names, phoneme symbols
+    sha256: e622c35c3a872633b6655da174fd20fc26572816f321678c3c379d9f8031a984
+license:
+  code: Apache-2.0        # tiny-voca (n4ze3m) architecture; Arabic front end by oddadmix
+  weights: Apache-2.0     # trained from scratch by oddadmix
+  # The training set (oddadmix/tiny-voca-arabic-v2.1-dataset) is made of synthetic voices
+  # whose origin and terms are not published: commercial use is unknown. Accepted by the
+  # project owner on 2026-12-09 (ADR 0011); Alrawi loads it explicitly with a warning.
+  commercial: unknown
+io:
+  frontend: arabic-msa    # embedkit.tasks.tts: numbers -> diacritizer -> MSA rules -> phonemes
+  diacritizer: catt-eo-int8
+  input:
+    length: 64            # bench: phonemes per call (dynamic, at most 500)
+    ranges: {tokens: [12, 49], stress: [0, 2], voice: [0, 8]}
+    values: {speed: 1.0, pitch_shift: 0.0, pitch_range: 1.0}
+  output:
+    sample_rate: 24000
+notes: >
+  4.5 M parameters, no separate vocoder. Voices 0-7: a000 / am6 (assistant F / M),
+  nf2 / nm2 (news), sf1 / sm3 (story), pf4 / pm2 (promo). Dialect is read with MSA rules,
+  Latin text is skipped. Pronunciation follows the diacritizer; typed tashkeel is kept.

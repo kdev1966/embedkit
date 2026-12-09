@@ -21,4 +21,4 @@ embedkit = "embedkit.cli:main"
 include = ["embedkit*"]
 
 [tool.setuptools.package-data]
-embedkit = ["models/*.yaml"]
+embedkit = ["models/*.yaml", "tasks/_arabic_tts/LICENSE", "tasks/_arabic_tts/NOTICE"]
