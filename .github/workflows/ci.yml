@@ -23,9 +23,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Linux as a safety net; macOS and Windows are the targets of the applications
-        # (Alrawi: Mac Intel; Rexo: Mac Intel and Windows). GitHub has no Intel Mac runner.
-        os: [ubuntu-latest, macos-latest, windows-latest]
+        # The only target for now is the Mac Intel (macOS 12), tested locally: GitHub has no
+        # Intel Mac runner. Linux is a quick safety net; Windows will be added later.
+        os: [ubuntu-latest]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4

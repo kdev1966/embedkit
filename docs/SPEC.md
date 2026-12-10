@@ -56,5 +56,5 @@ data = vlm.ask(image, prompt, schema=SCHEMA)  # réponse JSON validée contre le
 - **EK-9** : aucune dépendance à PyTorch ni à transformers à l'exécution.
 - **EK-10** : la tâche `segment` accepte une boîte **ou** des clics (positifs et négatifs).
 - **EK-11** : ONNX Runtime sur le processeur seul par défaut (`EMBEDKIT_ONNX_PROVIDERS` pour d'autres) : le fournisseur CoreML échoue sur l'iMac 2015.
-- **EK-12** : macOS et Windows : aucun chemin ni programme propre à un seul système hors de `hardware` et des runtimes, qui gèrent les deux.
+- **EK-12** : cible actuelle le Mac Intel (macOS 12) ; Windows plus tard. D'ici là, aucun chemin ni programme propre à un seul système hors de `hardware` et des runtimes.
 - **EK-13** : embedkit ne dépend d'aucune application qui l'utilise. Une application déclare ses propres modèles par ses dossiers de manifestes.

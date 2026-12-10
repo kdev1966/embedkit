@@ -1,6 +1,6 @@
 # embedkit
 
-Socle d'IA embarquée réutilisable : matériel, registre de modèles, téléchargement épinglé et vérifié, licences, runtimes en processus (ONNX Runtime, llama.cpp). Tout tourne en local, hors ligne une fois les modèles installés, sous macOS et Windows, sans PyTorch.
+Socle d'IA embarquée réutilisable : matériel, registre de modèles, téléchargement épinglé et vérifié, licences, runtimes en processus (ONNX Runtime, llama.cpp). Tout tourne en local, hors ligne une fois les modèles installés, sans PyTorch. Cible actuelle : Mac Intel sous macOS 12 (vérifié sur un MacBook Pro 2015) ; Windows viendra plus tard (non vérifié).
 
 Indépendant des applications qui l'utilisent : [Alrawi](https://github.com/kdev1966/alrawi) (planches de BD en vidéos), [Rexo](https://github.com/kdev1966/Rexo) (outils de studio photo) et Rexo Studio. Chacune épingle une version publiée. Spécification : [`docs/SPEC.md`](docs/SPEC.md).
 
@@ -102,7 +102,7 @@ pytest -q tests                     # les tests sur de vrais modèles sont saut�
 ruff check . && ruff format --check . && mypy
 ```
 
-Une version se publie par une étiquette `vX.Y.Z` : l'intégration continue (Linux, macOS, Windows) construit la roue et son `SHA256SUMS`.
+Une version se publie par une étiquette `vX.Y.Z` : l'intégration continue (tests sous Linux ; la cible, le Mac Intel, est testée en local) construit la roue et son `SHA256SUMS`.
 
 ## Licence
 
