@@ -12,8 +12,10 @@ from .inpaint import Inpainter
 from .ocr import TextRecognizer
 from .segment import Segmenter
 from .tts import SpeechSynthesizer
+from .vlm import VLM
 
 __all__ = [
+    "VLM",
     "DepthEstimator",
     "Diacritizer",
     "Inpainter",

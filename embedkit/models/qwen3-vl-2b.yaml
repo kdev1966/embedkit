@@ -1,0 +1,28 @@
+id: qwen3-vl-2b
+task: vlm
+tier: 1
+runtime: llamacpp
+source:
+  repo: Qwen/Qwen3-VL-2B-Instruct-GGUF   # official GGUF export by the Qwen team
+  file: Qwen3VL-2B-Instruct-Q4_K_M.gguf  # language model, 4-bit
+  revision: 52d6c8ffea26cc873ac5ad116f8631268d7eb503
+sha256: 089d75c52f4b7ffc56ba998ffc50aae89fcafc755f9e7208aacca281dca6c2ae
+size_mb: 1107.4
+extras:
+  - name: mmproj
+    file: mmproj-Qwen3VL-2B-Instruct-Q8_0.gguf   # vision encoder + projector, 8-bit
+    sha256: f9a68fabba69c3b81e153367b2c7521030b0fa8bb0de400c9599c8e6725f9c82
+license:
+  code: MIT               # llama.cpp, which runs it
+  weights: Apache-2.0     # model card of the pinned revision (license: apache-2.0)
+  commercial: true
+io:
+  engine: llama-mtmd-cli  # llama.cpp >= b6915 (Qwen3-VL); conda-forge llama.cpp 7880 tested
+  input:
+    image: true           # one image per call, plus a text prompt
+  output:
+    json_schema: true     # constrained decoding (--json-schema)
+notes: >
+  Multilingual vision-language model (Arabic included), 2 B parameters; 1.55 GB on disk
+  with the projector. Runs as a subprocess of llama-mtmd-cli, never as a server.
+  Chosen in ADR 0002 for staging (v0.4).
