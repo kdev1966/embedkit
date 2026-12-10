@@ -32,12 +32,20 @@ notes: "Conçu pour mobile."
 
 ```python
 from embedkit import hardware
-from embedkit.tasks import DepthEstimator, Segmenter, TextRecognizer, VLM
+from embedkit.tasks import DepthEstimator, MixedTextRecognizer, Segmenter, TextRecognizer, VLM
 
 profile = hardware.probe()               # CPU, RAM, AVX2, accélérateurs, niveau recommandé
 with Segmenter.load() as seg:            # le meilleur modèle autorisé pour la machine
     mask = seg(image, box=(x, y, w, h))  # numpy en entrée et en sortie
     mask = seg(image, points=[(x, y, 1), (x2, y2, 0)])  # clics positifs / négatifs
+
+with TextRecognizer.load("paddleocr-arabic-v5-rec") as rec:
+    text, conf = rec(line)               # une ligne de texte, encre sombre sur fond clair
+    reading = rec.read(line)             # LineReading : texte, confiance, caractères lus
+                                         # (tranche, caractère, probabilité), nombre de tranches
+with MixedTextRecognizer.load(main="paddleocr-arabic-v5-rec") as rec:
+    text, conf = rec(line)               # arabe + mots latins et nombres du modèle latin,
+                                         # fusionnés tranche par tranche (depuis 0.2.0)
 
 vlm = VLM.load("qwen3-vl-2b")
 data = vlm.ask(image, prompt, schema=SCHEMA)  # réponse JSON validée contre le schéma

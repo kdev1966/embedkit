@@ -6,6 +6,7 @@ import hashlib
 import sys
 from pathlib import Path
 
+import cv2
 import numpy as np
 import onnx
 import pytest
@@ -267,6 +268,109 @@ def test_text_recognizer_tier0_returns_nothing():
 
     rec = TextRecognizer.load(tier=0, registry=Registry(include_builtin=False))
     assert rec.tier == 0 and rec(np.full((20, 60), 255, np.uint8)) == ("", 0.0)
+
+
+def test_ctc_emissions_keep_the_frame_of_each_character():
+    from embedkit.tasks.ocr import ctc_emissions
+
+    charset = ["<blank>", "a", "b", " "]
+    path = [0, 1, 1, 0, 2, 3]
+    probs = np.full((len(path), 4), 0.01, np.float32)
+    for t, i in enumerate(path):
+        probs[t, i] = 0.97
+    assert [(t, c) for t, c, _ in ctc_emissions(probs, charset)] == [
+        (1, "a"),
+        (4, "b"),
+        (5, " "),
+    ]
+
+
+class _FakeLines:
+    """Stands for a TextRecognizer: answers a fixed LineReading."""
+
+    def __init__(self, chars, frames, reversed_runs, tier=1):
+        self.chars, self.frames = chars, frames
+        self.reversed_runs, self.tier = reversed_runs, tier
+
+    def read(self, line):
+        from embedkit.tasks.ocr import LineReading, reverse_arabic_runs
+
+        text = "".join(c for _, c, _ in self.chars)
+        text = reverse_arabic_runs(text) if self.reversed_runs else text
+        return LineReading(text, 0.9, self.chars, self.frames)
+
+    def close(self):
+        pass
+
+
+def _chars(text, start, prob=0.95):
+    return [(start + 2 * k, c, prob) for k, c in enumerate(text)]
+
+
+def test_mixed_reading_takes_latin_words_and_numbers_from_the_latin_model():
+    from embedkit.tasks import MixedTextRecognizer
+
+    # the line drawn (left to right): "14 ... دينار ... Cash"; the Arabic model reads the
+    # Arabic, misreads the number and mangles the Latin word; the Latin model reads the
+    # Arabic as spaces
+    arabic = _FakeLines(
+        _chars("C", 0) + _chars(" ", 4) + _chars("رانيد", 10) + _chars(" ", 22),
+        frames=30,
+        reversed_runs=True,
+    )
+    latin = _FakeLines(
+        _chars("Cash", 0) + _chars(" ", 9) + _chars("14", 25, prob=0.6),
+        frames=30,
+        reversed_runs=False,
+    )
+    rec = MixedTextRecognizer(arabic, latin)  # type: ignore[arg-type]
+    text, conf = rec(np.full((20, 60), 255, np.uint8))
+    assert text == "14 دينار Cash" and conf > 0.5
+
+
+def test_mixed_reading_ignores_unsure_or_lone_latin_letters():
+    from embedkit.tasks import MixedTextRecognizer
+
+    arabic = _FakeLines(_chars("رانيد", 0), frames=12, reversed_runs=True)
+    latin = _FakeLines(
+        _chars("J", 0) + _chars(" ", 2) + _chars("Ab", 6, prob=0.4),
+        frames=12,
+        reversed_runs=False,
+    )
+    rec = MixedTextRecognizer(arabic, latin)  # type: ignore[arg-type]
+    assert rec(np.full((20, 60), 255, np.uint8))[0] == "دينار"
+
+
+def test_mixed_reading_falls_back_to_the_main_model():
+    from embedkit.tasks import MixedTextRecognizer
+
+    arabic = _FakeLines(_chars("رانيد", 0), frames=12, reversed_runs=True)
+    other_frames = _FakeLines(_chars("Cash", 0), frames=20, reversed_runs=False)
+    line = np.full((20, 60), 255, np.uint8)
+    assert MixedTextRecognizer(arabic, None)(line)[0] == "دينار"  # type: ignore[arg-type]
+    assert MixedTextRecognizer(arabic, other_frames)(line)[0] == "دينار"  # type: ignore[arg-type]
+
+
+def test_mixed_reading_tier0_returns_nothing():
+    from embedkit.tasks import MixedTextRecognizer
+
+    rec = MixedTextRecognizer.load(tier=0, registry=Registry(include_builtin=False))
+    assert rec.tier == 0 and rec(np.full((20, 60), 255, np.uint8)) == ("", 0.0)
+
+
+@pytest.mark.skipif(
+    not store.is_installed(Registry().get("paddleocr-latin-v5-rec")),
+    reason="modèle OCR latin non installé (embedkit models pull paddleocr-latin-v5-rec)",
+)
+def test_latin_model_reads_french_and_numbers(monkeypatch):
+    from embedkit.tasks import TextRecognizer
+
+    monkeypatch.setenv(store.ENV_CACHE, str(REAL_CACHE))
+    line = np.full((60, 420), 255, np.uint8)
+    cv2.putText(line, "Commande 300", (10, 45), cv2.FONT_HERSHEY_SIMPLEX, 1.4, (0,), 3)
+    with TextRecognizer.load(model="paddleocr-latin-v5-rec") as rec:
+        text, conf = rec(line)
+    assert "300" in text and "Comm" in text and conf > 0.8
 
 
 # --- inpainting task ----------------------------------------------------------------
