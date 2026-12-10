@@ -104,7 +104,13 @@ pytest -q tests                     # les tests sur de vrais modèles sont saut�
 ruff check . && ruff format --check . && mypy
 ```
 
-Une version se publie par une étiquette `vX.Y.Z` : l'intégration continue (tests sous Linux ; la cible, le Mac Intel, est testée en local) construit la roue et son `SHA256SUMS`.
+Il n'y a pas d'intégration continue : la seule cible est le Mac Intel (macOS 12), et GitHub n'en a pas. Tests, style et types tournent sur ce Mac avant chaque commit. Une version se publie depuis ce Mac :
+
+```bash
+python -m build --wheel
+(cd dist && shasum -a 256 *.whl > SHA256SUMS)
+gh release create vX.Y.Z dist/*.whl dist/SHA256SUMS
+```
 
 ## Licence
 
