@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "embedkit"
-version = "0.1.0"
+version = "0.2.0"
 description = "Socle d'IA embarquée réutilisable : matériel, registre de modèles, licences, runtimes en processus"
 readme = "README.md"
 license = {text = "Apache-2.0"}

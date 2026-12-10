@@ -1,0 +1,30 @@
+id: paddleocr-latin-v5-rec
+task: ocr
+tier: 1
+runtime: onnx
+source:
+  url: https://github.com/GreatV/oar-ocr/releases/download/v0.3.0/latin_pp-ocrv5_mobile_rec.onnx
+  revision: oar-ocr-v0.3.0
+sha256: e3a6bfeea1c8a01d6fccfd480a0bd363fd907f8c65931e228bb2736f5c3e142f
+size_mb: 8.1
+extras:
+  - name: dict
+    url: https://github.com/GreatV/oar-ocr/releases/download/v0.3.0/ppocrv5_latin_dict.txt
+    sha256: ccbcc45730b3fbbd9050c5bc74db6a99067141ef1035e3d14889a84a6b9b1aff
+license:
+  code: Apache-2.0        # PaddleOCR; ONNX conversion by the oar-ocr project (Apache-2.0)
+  weights: Apache-2.0     # latin_PP-OCRv5_mobile_rec, PaddlePaddle
+  commercial: true
+io:
+  input:
+    height: 48            # one text line, any width
+    layout: nchw_rgb_float
+    mean: [0.5, 0.5, 0.5]
+    std: [0.5, 0.5, 0.5]
+  output:
+    decoder: ctc          # blank = 0, then the dictionary, then a space
+  scripts: [latin]
+notes: >
+  One text line in, text out: Latin letters with French and other accents, digits,
+  punctuation. Reads Arabic as spaces, which lets MixedTextRecognizer take the Latin words
+  and the numbers of a mixed line from it, frame by frame, and the rest from the Arabic model.

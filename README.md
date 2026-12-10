@@ -24,7 +24,8 @@ La tâche `VLM` demande en plus le programme `llama-mtmd-cli` de llama.cpp : `co
 | `runtimes/onnx` | ONNX Runtime, repli OpenCV DNN (ADR 0003), chargement paresseux, `close()` / `with` | ✅ |
 | `tasks.DepthEstimator` | profondeur relative (1 = proche) ; niveau 0 : dégradé vertical | ✅ |
 | `bench` | temps et pic de RAM par modèle, chacun dans son processus | ✅ |
-| `tasks.TextRecognizer` | lecture d'une ligne de texte (modèles CTC type PaddleOCR) ; niveau 0 : pas de texte | ✅ |
+| `tasks.TextRecognizer` | lecture d'une ligne de texte (modèles CTC type PaddleOCR), avec la position de chaque caractère lu (`read`) ; niveau 0 : pas de texte | ✅ |
+| `tasks.MixedTextRecognizer` | ligne qui mêle une écriture (l'arabe) et des mots latins ou des nombres : le modèle principal lit tout, le modèle latin reprend, tranche par tranche, les mots latins et les nombres dont il est sûr ; sans modèle latin, le principal lit seul | ✅ |
 | `tasks.Inpainter` | reconstitution d'une zone masquée (pipeline ONNX type MI-GAN) ; niveau 0 : `cv2.inpaint` (Telea) | ✅ |
 | `tasks.Segmenter` | détourage par clics ou cadre (paire ONNX type SAM : encodeur une fois par image, décodeur par invite) ; niveau 0 : GrabCut | ✅ |
 | `tasks.Diacritizer` | voyelles de l'arabe (tashkeel, CATT) ; les voyelles saisies l'emportent ; niveau 0 : texte inchangé | ✅ |
@@ -82,6 +83,7 @@ with DepthEstimator.load() as est:   # niveau choisi selon la machine, modèle t
 |---|---|---|---|
 | `depth-anything-v2-small` (FP32, 94,5 Mo) | profondeur | Apache 2.0 | 0,57 s de chargement, 536 ms par image 518², 390 Mo de RAM ; ne se charge pas sous OpenCV DNN |
 | `paddleocr-arabic-v5-rec` (7,7 Mo + dictionnaire) | OCR, une ligne | Apache 2.0 | 0,19 s de chargement, 20 ms par ligne, 68 Mo de RAM |
+| `paddleocr-latin-v5-rec` (8,1 Mo + dictionnaire) | OCR, une ligne (latin accentué, chiffres) | Apache 2.0 | 0,26 s de chargement, 11 ms par ligne, 69 Mo de RAM ; avec le modèle arabe (`MixedTextRecognizer`), bulles Qahwati : 90 % des mots au lieu de 87 % |
 | `migan-512` (26,8 Mo) | reconstitution | MIT | 0,35 s de chargement, 0,6 à 1,1 s par case, 850 Mo de RAM |
 | `mobilesam` (28,2 + 15,7 Mo) | détourage | Apache-2.0 | 0,39 s de chargement, encodeur 0,61 s par case, 560 Mo de RAM |
 | `catt-eo-int8` (21,6 Mo) | voyelles de l'arabe | Apache-2.0 | 0,17 s de chargement, 12 ms pour 64 lettres, 91 Mo de RAM |

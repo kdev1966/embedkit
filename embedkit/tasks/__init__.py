@@ -9,7 +9,7 @@ from ..registry import Manifest, Registry
 from .depth import DepthEstimator
 from .diacritize import Diacritizer
 from .inpaint import Inpainter
-from .ocr import TextRecognizer
+from .ocr import MixedTextRecognizer, TextRecognizer
 from .segment import Segmenter
 from .tts import SpeechSynthesizer
 from .vlm import VLM
@@ -19,6 +19,7 @@ __all__ = [
     "DepthEstimator",
     "Diacritizer",
     "Inpainter",
+    "MixedTextRecognizer",
     "Segmenter",
     "SpeechSynthesizer",
     "TextRecognizer",
