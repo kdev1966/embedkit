@@ -10,6 +10,7 @@ from pathlib import Path
 
 import numpy as np
 import pytest
+
 from embedkit import store
 from embedkit.registry import Registry
 from embedkit.runtimes.llamacpp import CONTEXT, LlamaCppError, MtmdModel
@@ -59,6 +60,10 @@ def fake_program(tmp_path: Path, answer: str, code: int = 0) -> str:
         f"sys.exit({code})\n",
         encoding="utf-8",
     )
+    if os.name == "nt":  # no shebang on Windows: a .cmd wrapper runs the script
+        wrapper = tmp_path / "fake-mtmd.cmd"
+        wrapper.write_text(f'@"{sys.executable}" "{script}" %*\n', encoding="utf-8")
+        return str(wrapper)
     script.chmod(script.stat().st_mode | stat.S_IEXEC)
     return str(script)
 
@@ -139,3 +144,16 @@ def test_real_qwen3_vl_answers_in_json():
         "required": ["color"],
     }
     assert vlm.ask(image, "What color is the square?", schema, 32) == {"color": "red"}
+
+
+@pytest.mark.parametrize("folder", ["bin", "Scripts", "Library/bin"])
+def test_find_program_next_to_python(tmp_path, monkeypatch, folder):
+    from embedkit.runtimes import llamacpp
+
+    name = llamacpp.PROGRAM + (".exe" if os.name == "nt" else "")
+    exe = tmp_path / folder / name
+    exe.parent.mkdir(parents=True)
+    exe.write_text("", encoding="utf-8")
+    exe.chmod(exe.stat().st_mode | stat.S_IEXEC)
+    monkeypatch.setattr(sys, "prefix", str(tmp_path))
+    assert llamacpp.find_program() == str(exe)

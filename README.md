@@ -1,8 +1,19 @@
 # embedkit
 
-Socle d'IA embarquée réutilisable, indépendant des applications qui l'utilisent (voir `docs/PRD.md` §6.2).
+Socle d'IA embarquée réutilisable : matériel, registre de modèles, téléchargement épinglé et vérifié, licences, runtimes en processus (ONNX Runtime, llama.cpp). Tout tourne en local, hors ligne une fois les modèles installés, sous macOS et Windows, sans PyTorch.
 
-État (M0, en cours) :
+Indépendant des applications qui l'utilisent : [Alrawi](https://github.com/kdev1966/alrawi) (planches de BD en vidéos), [Rexo](https://github.com/kdev1966/Rexo) (outils de studio photo) et Rexo Studio. Chacune épingle une version publiée. Spécification : [`docs/SPEC.md`](docs/SPEC.md).
+
+## Installation
+
+```bash
+pip install embedkit-<version>-py3-none-any.whl   # fichier publié avec la version, sha256 dans SHA256SUMS
+pip install onnxruntime                            # pour les modèles ONNX
+```
+
+La tâche `VLM` demande en plus le programme `llama-mtmd-cli` de llama.cpp : `conda install -c conda-forge llama.cpp`, ou les binaires publiés par llama.cpp (dossier ajouté au `PATH`).
+
+## Modules
 
 | Module | Rôle | État |
 |---|---|---|
@@ -18,6 +29,8 @@ Socle d'IA embarquée réutilisable, indépendant des applications qui l'utilise
 | `tasks.Segmenter` | détourage par clics ou cadre (paire ONNX type SAM : encodeur une fois par image, décodeur par invite) ; niveau 0 : GrabCut | ✅ |
 | `tasks.Diacritizer` | voyelles de l'arabe (tashkeel, CATT) ; les voyelles saisies l'emportent ; niveau 0 : texte inchangé | ✅ |
 | `tasks.SpeechSynthesizer` | voix arabe (tiny-voca, 8 voix, 24 kHz) ; niveau 0 : pas de voix | ✅ |
+| `tasks.VLM` | question sur une image, réponse JSON validée (Qwen3-VL par `llama-mtmd-cli`, un processus par question) ; niveau 0 : pas de réponse | ✅ |
+| `runtimes/llamacpp` | modèles GGUF vision-langage par `llama-mtmd-cli` (contexte 4096, température 0) | ✅ |
 
 ## Commandes
 
@@ -32,10 +45,10 @@ embedkit licenses audit           # échoue si un modèle n'a pas de licence com
 
 ## Manifestes
 
-Un fichier YAML par modèle (format : PRD §6.2). Ordre de lecture, le dernier l'emporte pour un même `id` :
+Un fichier YAML par modèle (format : [`docs/SPEC.md`](docs/SPEC.md)). Ordre de lecture, le dernier l'emporte pour un même `id` :
 
 1. `embedkit/models/*.yaml` (livrés avec embedkit) ;
-2. les dossiers de `EMBEDKIT_MODELS_PATH` (séparés par `:`) ;
+2. les dossiers de `EMBEDKIT_MODELS_PATH` (séparés par `:`, ou `;` sous Windows) ;
 3. les dossiers passés par l'application (`Registry(extra_dirs=…)` ou `--models-path`).
 
 Une application déclare ainsi ses propres modèles sans qu'embedkit la connaisse.
@@ -46,7 +59,9 @@ Une source peut être un dépôt Hugging Face à un commit épinglé (`repo`, `f
 
 | Variable | Effet |
 |---|---|
-| `EMBEDKIT_CACHE` | dossier des modèles (défaut `~/.cache/embedkit`) |
+| `KDEV_MODELS_DIR` | dossier commun des modèles de toutes les applications (défaut `~/.local/share/kdev-models`, sous Windows `%USERPROFILE%\.local\share\kdev-models`) ; embedkit range les siens dans son sous-dossier `embedkit` |
+| `EMBEDKIT_CACHE` | dossier des modèles d'embedkit, prioritaire sur `KDEV_MODELS_DIR` |
+| `EMBEDKIT_ONNX_PROVIDERS` | fournisseurs ONNX Runtime, séparés par des virgules (défaut : `CPUExecutionProvider` seul) |
 | `EMBEDKIT_OFFLINE=1` | aucune requête réseau |
 | `EMBEDKIT_ALLOW_NONCOMMERCIAL=1` | autoriser les modèles sans licence commerciale (avec avertissement) |
 | `EMBEDKIT_HF_ENDPOINT` | miroir de Hugging Face |
@@ -70,4 +85,25 @@ with DepthEstimator.load() as est:   # niveau choisi selon la machine, modèle t
 | `migan-512` (26,8 Mo) | reconstitution | MIT | 0,35 s de chargement, 0,6 à 1,1 s par case, 850 Mo de RAM |
 | `mobilesam` (28,2 + 15,7 Mo) | détourage | Apache-2.0 | 0,39 s de chargement, encodeur 0,61 s par case, 560 Mo de RAM |
 | `catt-eo-int8` (21,6 Mo) | voyelles de l'arabe | Apache-2.0 | 0,17 s de chargement, 12 ms pour 64 lettres, 91 Mo de RAM |
-| `tiny-voca-arabic-v2.1` (21,4 Mo + `model.json`) | voix | Apache-2.0, **usage commercial inconnu** (données d'entraînement synthétiques d'origine non publiée, ADR 0011) | 0,61 s de chargement, 74 ms pour 64 phonèmes, 106 Mo de RAM ; environ 10 fois plus vite que le temps réel |
+| `qwen3-vl-2b` (Q4_K_M 1,1 Go + projecteur Q8_0 0,4 Go) | vision-langage | Apache-2.0 | 27 à 37 s par image (128 jetons d'image), 2,3 Go de RAM au plus avec un contexte de 4096 |
+| `tiny-voca-arabic-v2.1` (21,4 Mo + `model.json`) | voix | Apache-2.0, **usage commercial inconnu** (données d'entraînement synthétiques d'origine non publiée, ADR 0011 d'Alrawi) | 0,61 s de chargement, 74 ms pour 64 phonèmes, 106 Mo de RAM ; environ 10 fois plus vite que le temps réel |
+
+Machine de référence : MacBook Pro 2015 (i7-4870HQ, 16 Go, macOS 12.7.6), processeur seul.
+
+## Décisions
+
+Les choix d'embedkit ont été pris dans Alrawi et y sont consignés ([`docs/adr/`](https://github.com/kdev1966/alrawi/tree/main/docs/adr)) : ONNX Runtime et le repli OpenCV DNN (ADR 0003), Qwen3-VL-2B et `llama-mtmd-cli` (ADR 0002 et 0013), voix tiny-voca et diacritiseur CATT (ADR 0011).
+
+## Développement
+
+```bash
+pip install -e . onnxruntime onnx opencv-python-headless pytest
+pytest -q tests                     # les tests sur de vrais modèles sont sautés s'ils ne sont pas installés
+ruff check . && ruff format --check . && mypy
+```
+
+Une version se publie par une étiquette `vX.Y.Z` : l'intégration continue (Linux, macOS, Windows) construit la roue et son `SHA256SUMS`.
+
+## Licence
+
+Apache-2.0. `embedkit/tasks/_arabic_tts` reprend du code Apache-2.0 (voir son `NOTICE`).

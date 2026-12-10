@@ -24,8 +24,18 @@ class StoreError(EmbedkitError):
     pass
 
 
+ENV_SHARED = "KDEV_MODELS_DIR"  # shared by every application of the suite
+
+
 def cache_dir() -> Path:
-    return Path(os.environ.get(ENV_CACHE) or Path.home() / ".cache" / "embedkit")
+    """Where models live: ``EMBEDKIT_CACHE``, else ``$KDEV_MODELS_DIR/embedkit``, else
+    ``~/.local/share/kdev-models/embedkit`` (one copy per machine for all applications)."""
+    if os.environ.get(ENV_CACHE):
+        return Path(os.environ[ENV_CACHE]).expanduser()
+    shared = (
+        os.environ.get(ENV_SHARED) or Path.home() / ".local" / "share" / "kdev-models"
+    )
+    return Path(shared).expanduser() / "embedkit"
 
 
 def offline() -> bool:

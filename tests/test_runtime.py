@@ -10,15 +10,16 @@ import numpy as np
 import onnx
 import pytest
 import yaml
+from onnx import TensorProto, helper
+
 from embedkit import EmbedkitError, licenses, store
 from embedkit.bench import measure, run_isolated
 from embedkit.cli import main
 from embedkit.registry import Registry
 from embedkit.runtimes.onnx import OnnxModel, RuntimeLoadError
 from embedkit.tasks import DepthEstimator, resolve_model
-from onnx import TensorProto, helper
 
-REAL_CACHE = Path.home() / ".cache" / "embedkit"
+REAL_CACHE = store.cache_dir()  # where the real models of this machine are
 
 
 def toy_depth_model(path: Path) -> Path:
@@ -387,3 +388,17 @@ def test_real_mobilesam_cuts_the_clicked_object(monkeypatch):
     assert masks.shape[1:] == (160, 200) and len(scores) == len(masks)
     best = masks[int(scores.argmax())]
     assert best[80, 100] == 1 and best[5, 5] == 0
+
+
+def test_cpu_provider_by_default(tmp_path, monkeypatch):
+    from embedkit.runtimes.onnx import ENV_PROVIDERS
+
+    path = toy_depth_model(tmp_path / "m.onnx")
+    monkeypatch.delenv(ENV_PROVIDERS, raising=False)
+    model = OnnxModel(path, engine="onnxruntime")
+    model.load()
+    assert model._session.get_providers() == ["CPUExecutionProvider"]
+    monkeypatch.setenv(ENV_PROVIDERS, "NoSuchProvider")  # unknown: back to the CPU
+    other = OnnxModel(path, engine="onnxruntime")
+    other.load()
+    assert other._session.get_providers() == ["CPUExecutionProvider"]

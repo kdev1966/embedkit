@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+.venv/
+*.egg-info/
+build/
+dist/
+.DS_Store
+# model files are never versioned: they live in ~/.local/share/kdev-models/embedkit
+*.onnx
+*.gguf
+*.bin

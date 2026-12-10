@@ -22,6 +22,9 @@ TASKS = {
     "classify",
     "tts",
     "diacritize",
+    "upscale",  # Rexo: enlargement, restored faces, colourisation
+    "restore",
+    "colorize",
 }
 RUNTIMES = {"onnx", "opencv_dnn", "llamacpp", "whispercpp"}
 BUILTIN_DIR = Path(__file__).parent / "models"

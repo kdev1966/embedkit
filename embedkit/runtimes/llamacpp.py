@@ -26,15 +26,20 @@ class LlamaCppError(EmbedkitError):
 
 
 def find_program() -> str:
-    """``llama-mtmd-cli`` next to this Python (conda env) first, then on the PATH."""
-    local = Path(sys.prefix) / "bin" / PROGRAM
-    if local.is_file() and os.access(local, os.X_OK):
-        return str(local)
+    """``llama-mtmd-cli`` next to this Python first (``bin/`` of a conda env or a venv,
+    ``Scripts/`` or ``Library/bin/`` on Windows), then on the PATH."""
+    name = PROGRAM + (".exe" if os.name == "nt" else "")
+    prefix = Path(sys.prefix)
+    for folder in (prefix / "bin", prefix / "Scripts", prefix / "Library" / "bin"):
+        local = folder / name
+        if local.is_file() and os.access(local, os.X_OK):
+            return str(local)
     found = shutil.which(PROGRAM)
     if not found:
         raise LlamaCppError(
             f"{PROGRAM} introuvable : installez llama.cpp "
-            "(conda install -c conda-forge llama.cpp)."
+            "(conda install -c conda-forge llama.cpp, ou les binaires publiés par "
+            "llama.cpp, dossier ajouté au PATH)."
         )
     return found
 

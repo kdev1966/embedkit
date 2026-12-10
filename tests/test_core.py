@@ -10,6 +10,7 @@ from pathlib import Path
 
 import pytest
 import yaml
+
 from embedkit import EmbedkitError, hardware, licenses, store
 from embedkit.cli import main
 from embedkit.registry import ManifestError, Registry, parse_manifest
@@ -330,3 +331,16 @@ def test_pull_downloads_model_and_extras_from_hf(server):
     assert len(server.requests) == 2  # model + dictionary
     store.extra_path(m, "dict").write_bytes(b"broken")
     assert not store.verify(m)
+
+
+def test_cache_dir_is_shared_by_the_suite(tmp_path, monkeypatch):
+    monkeypatch.delenv(store.ENV_CACHE, raising=False)
+    monkeypatch.delenv(store.ENV_SHARED, raising=False)
+    monkeypatch.setattr(Path, "home", lambda: tmp_path)
+    assert (
+        store.cache_dir() == tmp_path / ".local" / "share" / "kdev-models" / "embedkit"
+    )
+    monkeypatch.setenv(store.ENV_SHARED, str(tmp_path / "modeles"))
+    assert store.cache_dir() == tmp_path / "modeles" / "embedkit"
+    monkeypatch.setenv(store.ENV_CACHE, str(tmp_path / "ailleurs"))
+    assert store.cache_dir() == tmp_path / "ailleurs"

@@ -1,0 +1,6 @@
+target-version = "py311"
+extend-exclude = ["embedkit/tasks/_arabic_tts"]  # vendored as is (see its NOTICE)
+
+[lint]
+select = ["E", "F", "W", "I", "UP", "B"]
+ignore = ["E501"]  # line length is handled by the formatter

@@ -6,13 +6,14 @@ from pathlib import Path
 
 import numpy as np
 import pytest
+
 from embedkit import EmbedkitError, store
 from embedkit.bench import _dummy_inputs
 from embedkit.registry import Registry
 from embedkit.tasks.diacritize import Diacritizer, clean, typed_marks
 from embedkit.tasks.tts import MAX_TOKENS, SpeechSynthesizer, _token_windows
 
-REAL_CACHE = Path.home() / ".cache" / "embedkit"
+REAL_CACHE = store.cache_dir()  # where the real models of this machine are
 FATHA, KASRA, SUKUN = "َ", "ِ", "ْ"
 
 
