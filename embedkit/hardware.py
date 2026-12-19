@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 import platform
+import struct
 import subprocess
 from dataclasses import asdict, dataclass, field
 
@@ -33,7 +34,12 @@ class HardwareProfile:
 def _sysctl(name: str) -> str:
     try:
         out = subprocess.run(
-            ["sysctl", "-n", name], capture_output=True, text=True, timeout=5
+            ["sysctl", "-n", name],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=5,
         )
     except (OSError, subprocess.SubprocessError):
         return ""
@@ -104,8 +110,64 @@ def _cpu_and_avx2() -> tuple[str, bool, int]:
             "cpu cores", ""
         )  # per socket; good enough for thread-count hints
         return name, avx2, int(cores) if cores.isdigit() else logical
-    # Windows and others: no cheap reliable AVX2 probe without extra dependencies.
+    if system == "Windows":
+        name, avx2, physical = _windows_cpu()
+        return (
+            name or platform.processor() or platform.machine(),
+            avx2,
+            physical or logical,
+        )
     return platform.processor() or platform.machine(), False, logical
+
+
+PF_AVX2_INSTRUCTIONS_AVAILABLE = 40
+RELATION_PROCESSOR_CORE = 0
+
+
+def count_core_records(buffer: bytes) -> int:
+    """Count the RelationProcessorCore records in a GetLogicalProcessorInformationEx buffer.
+
+    Each record starts with its relationship and its size (two little-endian DWORDs).
+    """
+    count = offset = 0
+    while offset + 8 <= len(buffer):
+        relation, size = struct.unpack_from("<II", buffer, offset)
+        if size < 8:
+            break  # malformed: stop rather than loop forever
+        count += relation == RELATION_PROCESSOR_CORE
+        offset += size
+    return count
+
+
+def _windows_cpu() -> tuple[str, bool, int]:
+    """CPU name (registry), AVX2 and physical cores (kernel32); "" / 0 when unknown."""
+    import ctypes
+    import winreg  # type: ignore[import-not-found,unused-ignore]
+
+    name = ""
+    try:
+        with winreg.OpenKey(  # type: ignore[attr-defined,unused-ignore]
+            winreg.HKEY_LOCAL_MACHINE,  # type: ignore[attr-defined,unused-ignore]
+            r"HARDWARE\DESCRIPTION\System\CentralProcessor\0",
+        ) as key:
+            name = str(winreg.QueryValueEx(key, "ProcessorNameString")[0]).strip()  # type: ignore[attr-defined,unused-ignore]
+    except OSError:
+        pass
+    kernel32 = ctypes.windll.kernel32  # type: ignore[attr-defined,unused-ignore]
+    # Windows 10 1607 and later; older builds answer False, a safe default.
+    avx2 = bool(kernel32.IsProcessorFeaturePresent(PF_AVX2_INSTRUCTIONS_AVAILABLE))
+    physical = 0
+    size = ctypes.c_ulong(0)
+    kernel32.GetLogicalProcessorInformationEx(
+        RELATION_PROCESSOR_CORE, None, ctypes.byref(size)
+    )
+    if size.value:
+        buffer = ctypes.create_string_buffer(size.value)
+        if kernel32.GetLogicalProcessorInformationEx(
+            RELATION_PROCESSOR_CORE, buffer, ctypes.byref(size)
+        ):
+            physical = count_core_records(buffer.raw[: size.value])
+    return name, avx2, physical
 
 
 def _accelerators() -> list[str]:

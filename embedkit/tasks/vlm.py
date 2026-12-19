@@ -80,11 +80,14 @@ class VLM:
     ) -> dict | str | None:
         if self.model is None:
             return None
+        ok, png = cv2.imencode(".png", image)
+        if not ok:
+            raise VLMError("Image illisible pour le modèle vision-langage.")
+        # written through the descriptor: cv2.imwrite fails on a non-ASCII path on Windows
         fd, path = tempfile.mkstemp(suffix=".png")
-        os.close(fd)
         try:
-            if not cv2.imwrite(path, image):
-                raise VLMError("Image illisible pour le modèle vision-langage.")
+            with os.fdopen(fd, "wb") as f:
+                f.write(png.tobytes())
             text = self.model.ask(path, prompt, schema, max_tokens)
         finally:
             os.remove(path)

@@ -55,7 +55,7 @@ def fake_program(tmp_path: Path, answer: str, code: int = 0) -> str:
         f"#!{sys.executable}\n"
         "import json, sys\n"
         f"open({str(tmp_path / 'args.json')!r}, 'w').write(json.dumps(sys.argv[1:]))\n"
-        f"sys.stdout.write({answer!r})\n"
+        f"sys.stdout.buffer.write({answer!r}.encode('utf-8'))\n"  # as llama.cpp
         "sys.stderr.write('ggml log\\nboom\\n')\n"
         f"sys.exit({code})\n",
         encoding="utf-8",
