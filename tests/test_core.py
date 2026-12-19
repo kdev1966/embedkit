@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import hashlib
 import http.server
+import os
 import platform
+import struct
 import threading
 from pathlib import Path
 
@@ -105,6 +107,25 @@ def test_probe_describes_this_machine():
     assert p.recommended_tier in (0, 1, 2)
     if platform.system() == "Darwin" and platform.machine() == "x86_64":
         assert p.cpu and p.avx2 in (True, False)
+
+
+@pytest.mark.skipif(platform.system() != "Windows", reason="Windows seulement")
+def test_windows_probe_reads_the_cpu():
+    name, avx2, physical = hardware._windows_cpu()
+    assert name and "Family" not in name  # the marketing name, not the CPUID summary
+    assert avx2 in (True, False)
+    assert 1 <= physical <= (os.cpu_count() or 1)
+
+
+def test_core_records_are_counted_by_their_size():
+    def record(relation: int, size: int) -> bytes:
+        return struct.pack("<II", relation, size) + bytes(size - 8)
+
+    cores = [record(0, 48), record(0, 48), record(0, 80)]
+    assert hardware.count_core_records(b"".join(cores)) == 3
+    assert hardware.count_core_records(record(1, 64) + record(0, 48)) == 1
+    assert hardware.count_core_records(b"") == 0
+    assert hardware.count_core_records(struct.pack("<II", 0, 0)) == 0  # malformed
 
 
 @pytest.mark.parametrize(

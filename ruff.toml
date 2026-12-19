@@ -1,5 +1,6 @@
 target-version = "py311"
-extend-exclude = ["embedkit/tasks/_arabic_tts"]  # vendored as is (see its NOTICE)
+# vendored as is (see its NOTICE); Markdown code samples keep their aligned comments
+extend-exclude = ["embedkit/tasks/_arabic_tts", "*.md"]
 
 [lint]
 select = ["E", "F", "W", "I", "UP", "B"]

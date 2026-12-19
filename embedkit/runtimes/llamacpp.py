@@ -96,6 +96,8 @@ class MtmdModel:
                 self.command(image, prompt, schema, max_tokens),
                 capture_output=True,
                 text=True,
+                encoding="utf-8",  # llama.cpp writes UTF-8, whatever the code page
+                errors="replace",
                 timeout=timeout,
             )
         except subprocess.TimeoutExpired as exc:
