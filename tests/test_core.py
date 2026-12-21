@@ -365,3 +365,16 @@ def test_cache_dir_is_shared_by_the_suite(tmp_path, monkeypatch):
     assert store.cache_dir() == tmp_path / "modeles" / "embedkit"
     monkeypatch.setenv(store.ENV_CACHE, str(tmp_path / "ailleurs"))
     assert store.cache_dir() == tmp_path / "ailleurs"
+
+
+def test_cli_writes_utf8_to_a_pipe():
+    import subprocess
+    import sys
+
+    out = subprocess.run(
+        [sys.executable, "-m", "embedkit.cli", "hardware"],
+        capture_output=True,
+        env={**os.environ, "PYTHONIOENCODING": "", "PYTHONUTF8": "0"},
+    )
+    assert out.returncode == 0
+    assert "Système" in out.stdout.decode("utf-8")

@@ -150,7 +150,22 @@ def cmd_bench(a, reg: Registry) -> int:
     return 1 if failed else 0
 
 
+def utf8_output() -> None:
+    """Write in UTF-8 to a pipe or a file: on Windows that output uses the code page
+    (cp1256 in Arabic, cp1252…), which garbles accents and has no "✓". A console is
+    already UTF-8 and is left alone."""
+    for stream in (sys.stdout, sys.stderr):
+        encoding = (getattr(stream, "encoding", None) or "").replace("-", "").lower()
+        reconfigure = getattr(stream, "reconfigure", None)
+        if encoding != "utf8" and reconfigure is not None:
+            try:
+                reconfigure(encoding="utf-8", errors="replace")
+            except (ValueError, OSError):
+                pass  # already written to, or not a text stream
+
+
 def main(argv: list[str] | None = None) -> int:
+    utf8_output()
     ap = argparse.ArgumentParser(
         prog="embedkit", description="Gérer les modèles d'IA embarquée."
     )

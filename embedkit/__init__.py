@@ -3,7 +3,7 @@
 embedkit knows nothing about the applications that use it.
 """
 
-__version__ = "0.2.1"
+__version__ = "0.2.2"
 
 
 class EmbedkitError(Exception):
