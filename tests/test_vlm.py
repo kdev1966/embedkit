@@ -13,7 +13,14 @@ import pytest
 
 from embedkit import store
 from embedkit.registry import Registry
-from embedkit.runtimes.llamacpp import CONTEXT, LlamaCppError, MtmdModel
+from embedkit.runtimes.llamacpp import (
+    CONTEXT,
+    CPU_ONLY,
+    LlamaCppError,
+    MtmdModel,
+    exit_code,
+    failure_line,
+)
 from embedkit.schema import SchemaError, validate
 from embedkit.tasks.vlm import VLM, VLMError
 
@@ -90,6 +97,8 @@ def test_ask_passes_image_prompt_and_schema(tmp_path):
     assert args[args.index("-c") + 1] == str(CONTEXT)
     assert args[args.index("--image-max-tokens") + 1] == "96"
     assert json.loads(args[args.index("--json-schema") + 1]) == SCHEMA
+    start = args.index(CPU_ONLY[0])
+    assert args[start : start + len(CPU_ONLY)] == CPU_ONLY  # never on a GPU
     image_path = args[args.index("--image") + 1]
     assert image_path.endswith(".png") and not os.path.exists(image_path)  # cleaned up
 
@@ -112,6 +121,22 @@ def test_bad_answers_raise(tmp_path, answer, code, error, message):
     vlm = fake_vlm(tmp_path, answer, code)
     with pytest.raises(error, match=message):
         vlm.ask(np.zeros((8, 8, 3), np.uint8), "?", SCHEMA)
+
+
+def test_the_error_line_is_reported_not_the_last_log_line():
+    stderr = (
+        "1.11.155.958 W ggml_vulkan: Failed to allocate pinned memory\n"
+        "1.11.772.943 E ggml_vulkan: device lost on Vulkan0\n"
+        "1.11.800.000 I cmn init: llama threadpool init, n_threads = 4\n\n"
+    )
+    assert failure_line(stderr) == "1.11.772.943 E ggml_vulkan: device lost on Vulkan0"
+    assert failure_line("load_model: ok\nsampling\n") == "sampling"
+    assert failure_line("") == "erreur inconnue"
+
+
+def test_windows_crash_codes_are_hexadecimal():
+    assert exit_code(3221226505) == "0xC0000409"
+    assert exit_code(1) == "1" and exit_code(-11) == "-11"
 
 
 def test_tier0_has_no_model():
