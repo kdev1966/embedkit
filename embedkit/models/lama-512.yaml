@@ -1,0 +1,24 @@
+id: lama-512
+task: inpaint
+tier: 1
+runtime: onnx
+source:
+  repo: Carve/LaMa-ONNX               # ONNX export of big-lama (advimman/lama)
+  file: lama_fp32.onnx                # fixed 512x512 input, opset 17
+  revision: c3c0c9e468934d62e79c329e35d82dd09ff8c444
+sha256: 1faef5301d78db7dda502fe59966957ec4b79dd64e16f03ed96913c7a4eb68d6
+size_mb: 208.0
+license:
+  code: Apache-2.0          # github.com/advimman/lama, LICENSE; the export is tagged apache-2.0
+  weights: Apache-2.0       # as tagged by the export; trained on Places2
+  commercial: unknown       # the terms of the Places2 dataset could not be confirmed
+io:
+  input:
+    image: nchw_rgb_float01_512   # fixed 512x512: the task pads the area to a square
+    mask: nchw_float_512          # 1 = fill, 0 = keep
+  output:
+    image: nchw_rgb_float255_512
+notes: >
+  Much cleaner than MI-GAN on large holes in drawn artwork (whole comic balloons, ADR
+  0032 of Alrawi), about three times slower. Same residual question as MI-GAN: the terms
+  of the Places2 dataset.

@@ -431,6 +431,69 @@ def test_real_migan_fills_the_hole(monkeypatch):
     assert np.array_equal(out[mask == 0], img[mask == 0])
 
 
+class _FixedNet:
+    """A stand-in for LaMa: checks its 512x512 inputs, fills everything with grey."""
+
+    def __init__(self):
+        self.seen = None
+
+    def run(self, feeds):
+        self.seen = feeds
+        return [np.full((1, 3, 512, 512), 128.0, np.float32)]
+
+
+def test_a_fixed_size_network_gets_a_square_and_fills_only_the_hole():
+    from embedkit.tasks import Inpainter
+    from embedkit.tasks.inpaint import FIXED
+
+    lama = Registry().get("lama-512")
+    assert lama.io["input"]["image"] == FIXED
+    inp = Inpainter(None)
+    inp.manifest, inp.model = lama, _FixedNet()
+    img, mask = _picture_with_hole()  # 120x160: not a square
+    out = inp(img, mask)
+    image, hole = inp.model.seen["image"], inp.model.seen["mask"]
+    assert image.shape == (1, 3, 512, 512) and image.dtype == np.float32
+    assert 0.0 <= image.min() and image.max() <= 1.0
+    assert hole.shape == (1, 1, 512, 512) and set(np.unique(hole)) == {0.0, 1.0}
+    assert out.shape == img.shape
+    assert (out[50:70, 70:90] == 128).all()  # the hole: what the network gave
+    assert np.array_equal(out[mask == 0], img[mask == 0])  # untouched elsewhere
+
+
+def test_lama_is_never_chosen_on_its_own():
+    """Unknown commercial terms: never picked automatically; MI-GAN stays the default."""
+    from embedkit import licenses
+
+    lama = Registry().get("lama-512")
+    assert lama.license.commercial is None
+    with pytest.raises(licenses.LicenseError):
+        licenses.check(lama, allow_noncommercial=False)
+
+
+def _real_lama_installed() -> bool:
+    try:
+        m = Registry().get("lama-512")
+    except EmbedkitError:
+        return False
+    return (REAL_CACHE / m.id / m.source.revision[:12] / m.filename).is_file()
+
+
+@pytest.mark.skipif(
+    not _real_lama_installed(),
+    reason="LaMa non installé (embedkit models pull lama-512 --allow-noncommercial)",
+)
+def test_real_lama_fills_the_hole(monkeypatch):
+    from embedkit.tasks import Inpainter
+
+    monkeypatch.setenv(store.ENV_CACHE, str(REAL_CACHE))
+    img, mask = _picture_with_hole()
+    with Inpainter.load(model="lama-512", allow_noncommercial=True) as inp:
+        out = inp(img, mask)
+    assert out[60, 70, 1] < 150  # no more bright green
+    assert np.array_equal(out[mask == 0], img[mask == 0])
+
+
 # --- segmentation -----------------------------------------------------------------------
 
 

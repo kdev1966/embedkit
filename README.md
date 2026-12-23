@@ -85,6 +85,7 @@ with DepthEstimator.load() as est:   # niveau choisi selon la machine, modèle t
 | `paddleocr-arabic-v5-rec` (7,7 Mo + dictionnaire) | OCR, une ligne | Apache 2.0 | 0,19 s de chargement, 20 ms par ligne, 68 Mo de RAM |
 | `paddleocr-latin-v5-rec` (8,1 Mo + dictionnaire) | OCR, une ligne (latin accentué, chiffres) | Apache 2.0 | 0,26 s de chargement, 11 ms par ligne, 69 Mo de RAM ; avec le modèle arabe (`MixedTextRecognizer`), bulles Qahwati : 90 % des mots au lieu de 87 % |
 | `migan-512` (26,8 Mo) | reconstitution | MIT | 0,35 s de chargement, 0,6 à 1,1 s par case, 850 Mo de RAM |
+| `lama-512` (208 Mo) | reconstitution des grandes zones (bulles entières) | Apache-2.0, **usage commercial inconnu** (entraîné sur Places2, conditions non confirmées ; ADR 0032 d'Alrawi) : jamais choisi automatiquement | non mesuré sur la machine de référence ; PC de test Windows (Core i5-3340) : 9,3 s de chargement, 7,9 s par zone 512², 893 Mo de RAM (MI-GAN sur ce PC : 1,3 s et 2,0 s) |
 | `mobilesam` (28,2 + 15,7 Mo) | détourage | Apache-2.0 | 0,39 s de chargement, encodeur 0,61 s par case, 560 Mo de RAM |
 | `catt-eo-int8` (21,6 Mo) | voyelles de l'arabe | Apache-2.0 | 0,17 s de chargement, 12 ms pour 64 lettres, 91 Mo de RAM |
 | `qwen3-vl-2b` (Q4_K_M 1,1 Go + projecteur Q8_0 0,4 Go) | vision-langage | Apache-2.0 | 27 à 37 s par image (128 jetons d'image), 2,3 Go de RAM au plus avec un contexte de 4096 |
